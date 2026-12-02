@@ -23,7 +23,7 @@ from bs4 import BeautifulSoup
 
 WF = "client-docs/webflow"
 LIVE = "client-docs/live/pages"
-PHONE_HREF = "tel:5408323030"  # phoneHref(site) for site.ts's phoneNumber (no call-tracking number)
+PHONE_HREF = "tel:+15408323030"  # phoneHref(site): site.ts's callTrackingNumber
 SITE_TZ = timezone(timedelta(hours=-7))  # the Webflow site's time zone (US/Arizona, no DST)
 CDN = re.compile(r"https://(?:cdn\.prod\.website-files\.com|uploads-ssl\.webflow\.com|assets-global\.website-files\.com)/[^\s\"'<>,]+")
 MAP_FILE = "client-docs/live/asset-map.json"

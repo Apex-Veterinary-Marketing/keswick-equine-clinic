@@ -83,8 +83,10 @@ export interface SiteInfo {
 // "Call Or Visit Us Today!" block, footer, map embed) and the site's head custom code (GTM).
 export const siteInfo: SiteInfo = {
   practiceName: "Keswick Equine Clinic",
-  // The live site has no call-tracking number: every tel: link dials the practice line.
+  // Visible number; every tel: link dials callTrackingNumber. The practice's call-tracking line is
+  // the same number it publishes (confirmed 2026-12-02), so the shown and dialed numbers match.
   phoneNumber: "(540) 832-3030",
+  callTrackingNumber: "+15408323030",
   email: "office@keswickequineclinic.com",
   // No street address is published on the live site (only the map pin); city/state only.
   addressLine2: "Gordonsville, VA",
