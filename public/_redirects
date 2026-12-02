@@ -1,0 +1,13 @@
+# Cloudflare static-asset redirects (301). Keep in sync with astro.config.mjs `redirects`.
+# Every live Webflow URL is kept as is; these are the Skeleton default routes the live site never had.
+/services /equine-clinic-in-gordonsville 301
+/faq / 301
+/search / 301
+# Hidden service boxes on /equine-clinic-in-gordonsville link to these template leftovers (404 on the live site).
+/services/surgery/spay-neuter-in-tampa /equine-clinic-in-gordonsville 301
+/services/surgery/cancer-surgery /equine-clinic-in-gordonsville 301
+/services/surgery/pet-internal-surgery-in-tampa /equine-clinic-in-gordonsville 301
+/services/surgery/pet-ear-surgery-in-tampa /equine-clinic-in-gordonsville 301
+# Webflow 301 on the live site (linked from /for-pet-owners/is-your-horse-choking). Cloudflare only: an
+# Astro redirect can't have a .html source.
+/contactus.html /contact-us 301

@@ -1,23 +1,15 @@
 ---
-// CMS-powered blog post detail. Grounded in the real V2 export's
-// detail_blog.html: .page-header carries a post-metadata-wrapper (author +
-// date) alongside the title — PageHeaderBanner doesn't model that, so it's
-// page-specific markup layered under the banner, same approach the
-// doctor/staff detail pages take. Main image (.blog-img-mask-2), body
-// (.content-rt), and a "Our Latest Stories" BlogGrid of other posts all
-// have a direct real-markup counterpart.
-//
-// Schema: BlogPosting node per Skeleton-Build-Spec.md §9, author/publisher
-// linked by @id reference rather than duplicated — author resolves to the
-// doctor's own Person node from /doctors/[slug] (§4.3: blog.author →
-// doctors), publisher to the site's global Business node (§14 item 8).
+// Blog post — exact replica of the live Webflow "Blogs" template (/blog/<slug>), markup as Webflow
+// renders it. Posts follow the Blog Post Contract (src/content/blog, docs/BLOG-POST-CONTRACT.md).
+// The post date shows the post's "monthLabel" when set (the imported post's Webflow date field
+// is empty, so it renders the empty binding like the live page), else its pubDate.
 import { render } from "astro:content";
-import { Image } from "astro:assets";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import PageHeaderBanner from "../../components/PageHeaderBanner.astro";
-import BlogGrid from "../../components/BlogGrid.astro";
-import { getAllPosts, getPostBySlug } from "../../lib/data/blog";
+import PostCard from "../../components/wf/PostCard.astro";
+import { getAllPosts } from "../../lib/data/blog";
 import { getDoctorBySlug } from "../../lib/data/doctors";
+import { webflowImageSet } from "../../lib/data/postImages";
+import { formatPostDate } from "../../lib/utils/ported";
 
 export async function getStaticPaths() {
   const posts = await getAllPosts();
@@ -25,72 +17,30 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const heading = post.data.titleTag || post.data.name;
-
 const { Content } = await render(post);
-// author (a doctor) is optional; authorName is the plain byline otherwise.
 const author = post.data.author ? await getDoctorBySlug(post.data.author.id) : undefined;
-
-const allPosts = await getAllPosts();
-const morePosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3);
-
-const formattedDate = post.data.pubDate.toLocaleDateString("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-});
-
-const graph = [
-  {
-    "@type": "BlogPosting",
-    "@id": "#article",
-    headline: heading,
-    description: post.data.metaDescription || post.data.postSummary || undefined,
-    datePublished: post.data.pubDate.toISOString(),
-    author: author ? { "@id": `/doctors/${author.id}#person` } : post.data.authorName ? { "@type": "Person", name: post.data.authorName } : { "@id": "#business" },
-    publisher: { "@id": "#business" },
-  },
-];
+const byline = author?.data.name ?? post.data.authorName;
+const dateLabel = post.data.monthLabel ?? formatPostDate(post.data.pubDate);
+const thumb = post.data.postThumbnail;
+// "Our Latest Stories": the live list shows the latest posts (its cards link to "#", as published)
+const latest = await Promise.all(
+  (await getAllPosts()).slice(0, 3).map(async (p) => ({
+    href: "#",
+    image: p.data.postThumbnail ? await webflowImageSet(p.data.postThumbnail) : undefined,
+    date: formatPostDate(p.data.pubDate),
+    title: p.data.name,
+    summary: p.data.postSummary ?? "",
+  }))
+);
 ---
 
-<BaseLayout title={heading} description={post.data.metaDescription || post.data.postSummary} ogImage={post.data.postThumbnail} ogType="article" schemaGraph={graph}>
-  <PageHeaderBanner heading={post.data.name} />
-
-  <div class="blog-post-meta">
-    {author ? (
-      <span class="blog-post-meta__author">
-        Written by <a href={`/doctors/${author.id}`}>{author.data.shortName || author.data.name}</a>
-      </span>
-    ) : post.data.authorName && (
-      <span class="blog-post-meta__author">Written by {post.data.authorName}</span>
-    )}
-    <span class="blog-post-meta__date">{post.data.monthLabel || formattedDate}</span>
-  </div>
-
-  {post.data.postThumbnail && (
-    <div class="blog-post-image">
-      <Image src={post.data.postThumbnail} alt={post.data.thumbnailAlt || ""} class="blog-post-image__img" />
-    </div>
-  )}
-
-  <div class="blog-post-body content-rt">
-    <Content />
-  </div>
-
-  {morePosts.length > 0 && (
-    <section class="blog-post-more">
-      <h2 class="blog-post-more__heading">Our Latest Stories</h2>
-      <BlogGrid posts={morePosts} />
-    </section>
-  )}
+<BaseLayout
+  title={post.data.titleTag || post.data.name}
+  titleTemplate="full"
+  description={post.data.metaDescription}
+  ogImage={thumb}
+  ogType="article"
+  breadcrumb={post.data.name}
+>
+  <div class="main-wrapper"><div class="blog-post-hero"><div class="container"><h1 class="blog-title" data-w-id="7f87fd87-ce56-d48c-42d3-f2ae68f89683">{post.data.name}</h1><div class="post-metadata-wrapper" data-w-id="7f87fd87-ce56-d48c-42d3-f2ae68f89685"><div class="author-wrapper"><div class="author-text-block"><div class="written-by">Written by</div><a class="author" href="#">{byline}</a></div></div><div class="meta-divider"></div><div class="post-date">{dateLabel ? <div>{dateLabel}</div> : <div class="w-dyn-bind-empty"></div>}</div></div><div class="blog-thumbnail" data-w-id="7f87fd87-ce56-d48c-42d3-f2ae68f89690" style={thumb ? `background-image:url("${thumb.src}")` : undefined}></div></div></div><div class="generic-section"><div class="container w-container"><div class="w-richtext"><Content /></div></div></div><div class="related-blog-posts edit"><div class="container"><h2 class="text-center">Our Latest Stories</h2><div class="margin-top-28px"><div class="blog-posts template-2 w-dyn-list"><div class="collection-list w-dyn-items" role="list">{latest.map((c) => <PostCard {...c} classed wId="1fab8a73-f2fe-730d-b043-f27c53da2104" />)}</div></div></div></div></div></div>
 </BaseLayout>
-
-<style>
-  .blog-post-meta { max-width: var(--container-max-narrow); margin: var(--space-md) auto 0; padding: 0 var(--space-md); display: flex; gap: var(--space-md); align-items: center; flex-wrap: wrap; color: var(--text-muted); font-size: var(--font-size-sm); }
-  .blog-post-meta__author a { color: var(--main); }
-  .blog-post-image { max-width: var(--container-max); margin: var(--space-lg) auto; padding: 0 var(--space-md); }
-  .blog-post-image__img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: var(--radius-md); }
-  .blog-post-body { max-width: var(--container-max-narrow); margin-inline: auto; padding: var(--space-md); }
-  .blog-post-more { max-width: var(--container-max); margin-inline: auto; padding: var(--space-xl) var(--space-md); background: var(--solid-bg); }
-  .blog-post-more__heading { text-align: center; margin: 0 0 var(--space-lg); }
-</style>

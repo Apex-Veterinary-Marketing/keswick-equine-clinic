@@ -33,11 +33,22 @@ const files = [];
   }
 })(dist);
 
+// Sources of the Cloudflare 301s in public/_redirects resolve too (Cloudflare answers them before any file).
+const redirectSources = new Set(
+  (fs.existsSync("public/_redirects") ? fs.readFileSync("public/_redirects", "utf8") : "")
+    .split(/\r?\n/)
+    .map((l) => l.trim().split(/\s+/)[0])
+    .filter((s) => s && !s.startsWith("#"))
+);
 const resolves = (url) => {
   const clean = url.split("#")[0].split("?")[0];
   if (!clean || clean === "/") return true;
+  if (redirectSources.has(clean)) return true;
   const rel = clean.replace(/^\//, "");
-  return [rel, `${rel}/index.html`, `${rel}.html`].some((candidate) => fs.existsSync(path.join(dist, candidate)));
+  // a trailing-slash link to a page built as a file (build.format "file"): Cloudflare's
+  // auto-trailing-slash redirects /x/ to /x, which serves x.html
+  const bare = rel.replace(/\/$/, "");
+  return [rel, `${rel}/index.html`, `${rel}.html`, `${bare}.html`].some((candidate) => fs.existsSync(path.join(dist, candidate)));
 };
 
 const broken = new Map();

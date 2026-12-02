@@ -1,0 +1,18 @@
+---
+// One card in the live Webflow blog / news lists (".card.blog-post"), markup as Webflow renders it.
+// Blog cards carry class names on the date and title (blog-post-date / blog-post-title) and an
+// IX id (data-w-id); news cards don't, and their image is lazy-loaded.
+interface Props {
+  href: string;
+  image?: { src: string; srcset?: string; sizes?: string; loading?: string };
+  date: string;
+  title: string;
+  summary: string;
+  wId?: string;
+  classed?: boolean;
+  arrow?: boolean;
+}
+const { href, image, date, title, summary, wId, classed = false, arrow = true } = Astro.props;
+---
+
+<div class="card blog-post w-dyn-item" data-w-id={wId} role="listitem"><a class="blog-post-wrapper w-inline-block" href={href}>{image && <img alt="" class="blog-post-image" loading={image.loading as "lazy" | undefined} sizes={image.sizes} src={image.src} srcset={image.srcset} />}<div class="card-content"><div class={classed ? "blog-post-date" : undefined}>{date}</div><h3 class={classed ? "blog-post-title" : undefined}>{title}</h3><p>{summary}</p><div class="read-more-wrap"><div class="read-more-link">Read More</div>{arrow && <img alt="" class="arrow-large" src="/images/site/large-arrow-icon.svg" />}</div></div></a></div>

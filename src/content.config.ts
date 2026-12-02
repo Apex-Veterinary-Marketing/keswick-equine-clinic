@@ -16,72 +16,11 @@ const doctors = defineCollection({
     }),
 });
 
-const staff = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx,json}", base: "./src/content/staff" }),
-  schema: ({ image }) =>
-    z.object({
-      name: z.string(),
-      position: z.string().optional(),
-      image: image().optional(),
-      bio: z.string().optional(), // rich text
-      imageAltText: z.string().optional(),
-    }),
-  // NOTE: Staff's real Webflow schema is a strict subset of Doctors' — no
-  // bioShort, no secondaryImage, no showOnHome. Don't assume the two are
-  // identical; they aren't, in the live source (see Skeleton-Build-Spec.md §4).
-});
-
-const serviceCategories = defineCollection({
-  loader: glob({ pattern: "**/*.{md,json}", base: "./src/content/service-categories" }),
-  schema: z.object({
-    name: z.string(), // plain text only — categories are just names
-  }),
-});
-
 const blogCategories = defineCollection({
   loader: glob({ pattern: "**/*.{md,json}", base: "./src/content/blog-categories" }),
   schema: z.object({
     name: z.string(), // plain text only
   }),
-});
-
-const services = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx,json}", base: "./src/content/services" }),
-  schema: ({ image }) =>
-    z.object({
-      name: z.string(),
-      customName: z.string().optional(),
-      serviceIcon: image().optional(),
-      pageHeaderImage: image().optional(),
-      contentBlocks: z
-        .array(
-          z.object({
-            body: z.string(),
-            image: image().optional(),
-            // "cta": the closing booking block (body + the site's booking
-            // button, no image). Standard service page (agency Webflow
-            // structure): 3 text+image blocks, then one "cta" block, then FAQs.
-            style: z.enum(["default", "cta"]).default("default"),
-          })
-        )
-        .default([]),
-      serviceCategory: z.array(reference("serviceCategories")).default([]),
-      featured: z.boolean().default(false),
-      featuredHeading: z.string().optional(),
-      featuredText: z.string().optional(),
-      showOnSidebarMenu: z.boolean().default(true),
-      metaTitle: z.string().optional(),
-      metaDescription: z.string().optional(),
-      faqs: z
-        .array(
-          z.object({
-            question: z.string(),
-            answer: z.string(),
-          })
-        )
-        .default([]),
-      manualSchema: z.string().optional(),
-    }),
 });
 
 // BLOG POST CONTRACT — docs/BLOG-POST-CONTRACT.md. Posts are also published by
@@ -114,17 +53,6 @@ const blog = defineCollection({
     }),
 });
 
-const testimonials = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx,json}", base: "./src/content/testimonials" }),
-  schema: ({ image }) =>
-    z.object({
-      name: z.string(),
-      testimonial: z.string(),
-      image: image().optional(), // usage optional — slider/card render fine without one
-      imageAltText: z.string().optional(),
-    }),
-});
-
 // Direct links to the practice's own social/review profile pages — distinct
 // from site.ts's googleReviewsLink/facebookReviewsLink/yelpReviewLink
 // (review-platform CTAs used by ReputationWidget). "icon" names a key into
@@ -142,4 +70,6 @@ const socialLinks = defineCollection({
   }),
 });
 
-export const collections = { doctors, staff, serviceCategories, blogCategories, services, blog, socialLinks, testimonials };
+// This site (an exact replica of the client's 2021 Webflow build) has no Services, Service
+// Categories, Staff or Testimonials collections: its services and team are static pages.
+export const collections = { doctors, blogCategories, blog, socialLinks };

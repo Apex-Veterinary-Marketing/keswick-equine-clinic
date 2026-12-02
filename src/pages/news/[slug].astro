@@ -1,0 +1,20 @@
+---
+// News item — exact replica of the live Webflow "News" template (/news/<slug>): the quarterly
+// newsletters. Data: src/data/news.json (made by scripts/import-live-cms.py from the CMS export and
+// the published pages; "body" is Webflow's rendering of the item's five content blocks + images).
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import news from "../../data/news.json";
+import { getSiteInfo } from "../../lib/data/site";
+import { withTrackingPhone } from "../../lib/utils/phone";
+
+export function getStaticPaths() {
+  return news.map((item) => ({ params: { slug: item.slug }, props: { item } }));
+}
+
+const { item } = Astro.props;
+const site = await getSiteInfo();
+---
+
+<BaseLayout title={item.titleTag} titleTemplate="full" description={item.metaDescription || undefined} breadcrumb={item.name}>
+  <div class="main-wrapper"><section class="blog-post-hero"><div class="container"><h1 class="blog-title">{item.name}</h1><div class="blog-thumbnail" style={item.heroStyle || undefined}></div></div></section><section class="generic-section blog-post-hero"><div class="w-layout-blockcontainer container center w-container"><div class="blog-post-wrapper max-w" set:html={withTrackingPhone(item.body, site)} /></div></section></div>
+</BaseLayout>

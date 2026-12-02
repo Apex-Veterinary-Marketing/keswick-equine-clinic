@@ -1,0 +1,50 @@
+/*
+ * SITE STYLES — Keswick Equine Clinic.
+ *
+ * The site is an exact replica of the client's Webflow build
+ * (www.keswickequineclinic.com). Its stylesheet is ported by
+ * scripts/port-webflow-css.mjs into webflow.css (generated; don't edit).
+ * This file holds what that stylesheet can't:
+ *   1. the site's own custom code (head <style>, footer <style>)
+ *   2. the effects the live site gets from Webflow interactions (IX2) and
+ *      webflow.js — inline styles set by script there, CSS/JS here.
+ * Breakpoints are Webflow's (991 / 767 / 479).
+ */
+
+/* ---------- 1. Webflow site custom code (head) ---------- */
+html {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  font-smooth: always;
+}
+/* rich-text bullets: alternating paws. The live head code also has a `.page-rt ul` rule (padding-left
+   .5em, list-style none), but a stray "};}" just before it makes browsers drop that rule, so lists keep
+   the default 40px indent there: it is left out here on purpose. */
+.page-rt ul li { position: relative; padding-left: 2em; list-style: none; vertical-align: top; margin-top: 1em; margin-bottom: 1em; }
+.page-rt ul li::before {
+  content: url("/images/site/icon-paw.svg");
+  position: absolute; top: -0.375em; bottom: auto; left: 0; right: auto; font-weight: bold; font-size: 2em; width: 0.6em;
+}
+.page-rt ul li:nth-child(odd)::before { content: url("/images/site/icon-paw2.svg"); }
+
+/* UserWay widget position (site footer custom code; the footer embed's own
+   .uai rules stay in the ported footer markup) */
+body .uwy.userway_p1 .userway_buttons_wrapper {
+  top: auto !important;
+  right: auto !important;
+  left: 4.5em !important;
+  bottom: 1.25em !important;
+}
+@media only screen and (min-width: 200px) and (max-width: 1080px) {
+  body .uwy.userway_p1 .userway_buttons_wrapper {
+    top: auto !important;
+    right: -2em !important;
+    left: auto !important;
+    bottom: 18px !important;
+  }
+}
+
+/* ---------- 2. Interactions ---------- */
+/* Webflow dropdowns carry data-hover="false"; the Skeleton motion layer's [data-hover] utility must not apply to them. */
+.w-dropdown[data-hover] { transition: none; }
+.w-dropdown-toggle, .w-nav-button, .menu-button { cursor: pointer; }

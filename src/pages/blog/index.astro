@@ -1,31 +1,36 @@
 ---
-// With no published posts yet (a new site before its first automated post),
-// the page shows a "coming soon" note instead of an empty grid.
+// Blog list — exact replica of www.keswickequineclinic.com/blog ("Blog And Latest News"). The page
+// shell is the live markup (src/ported/blog-list.html); its two Webflow collection lists are
+// filled here: blog posts (src/content/blog, newest first) and News (src/data/news.json, newest first).
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import PageHeaderBanner from "../../components/PageHeaderBanner.astro";
-import BlogGrid from "../../components/BlogGrid.astro";
-import { getAllPosts } from "../../lib/data/blog";
+import PostCard from "../../components/wf/PostCard.astro";
+import shell from "../../ported/blog-list.html?raw";
+import news from "../../data/news.json";
+import { getAllPosts, postHref } from "../../lib/data/blog";
+import { webflowImageSet } from "../../lib/data/postImages";
+import { formatPostDate } from "../../lib/utils/ported";
+import { getSiteInfo } from "../../lib/data/site";
+import { withTrackingPhone } from "../../lib/utils/phone";
 
+const site = await getSiteInfo();
 const posts = await getAllPosts();
+const blogCards = await Promise.all(
+  posts.map(async (post) => ({
+    href: postHref(post),
+    image: post.data.postThumbnail ? await webflowImageSet(post.data.postThumbnail) : undefined,
+    date: formatPostDate(post.data.pubDate),
+    title: post.data.name,
+    summary: post.data.postSummary ?? "",
+  }))
+);
+const [before, middle, after] = withTrackingPhone(shell, site).split(/<!--BLOG_CARDS-->|<!--NEWS_CARDS-->/);
 ---
 
-<BaseLayout title="Our Blog" description="News and articles from our practice.">
-  <PageHeaderBanner heading="Our Blog" />
-  <div class="page-section">
-    {posts.length > 0 ? (
-      <BlogGrid posts={posts} />
-    ) : (
-      <div class="blog-coming-soon">
-        <h2 class="blog-coming-soon__heading">New articles coming soon</h2>
-        <p class="blog-coming-soon__text">We're putting together pet care tips and news from our team. Check back soon.</p>
-      </div>
-    )}
-  </div>
+<BaseLayout
+  title="News | The Latest in Vet Care in Gordonsville, VA | Keswick Equine Clinic"
+  titleTemplate="full"
+  description="Stay Updated With The Latest News And Information In Veterinary Care In Gordonsville, VA | Keswick Equine Clinic. We Make Sure You're In The Know With Relevant And Informative Articles!"
+  breadcrumb="Blog"
+>
+  <Fragment set:html={before} />{blogCards.map((c) => <PostCard {...c} classed wId="13a3cbd0-a6c0-0233-f934-54ecbcda38ed" />)}<Fragment set:html={middle} />{news.map((n) => <PostCard href={`/news/${n.slug}`} image={n.cardImage} date={n.dateLabel} title={n.name} summary={n.summary} />)}<Fragment set:html={after} />
 </BaseLayout>
-
-<style>
-  .page-section { max-width: var(--container-max); margin-inline: auto; padding: var(--space-xl) var(--space-md); }
-  .blog-coming-soon { max-width: var(--container-max-narrow); margin-inline: auto; padding: var(--space-xl) var(--space-lg); text-align: center; background: var(--solid-bg); border-radius: var(--radius-lg); }
-  .blog-coming-soon__heading { margin: 0 0 var(--space-sm); color: var(--heading); font-family: var(--font-heading); }
-  .blog-coming-soon__text { margin: 0; color: var(--text-muted); }
-</style>

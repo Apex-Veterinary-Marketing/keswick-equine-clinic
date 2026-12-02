@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 25.2.3, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#8aa87e;}
+	.st1{opacity:0.1;enable-background:new    ;}
+	.st2{fill:#beceb9;}
+	.st3{opacity:0.1;fill:#00556A;enable-background:new    ;}
+	.st4{opacity:0.1;fill:#193339;enable-background:new    ;}
+</style>
+<g>
+	<rect x="211" y="287" class="st0" width="150" height="60"/>
+	<rect x="286" y="287" class="st1" width="75" height="60"/>
+	<rect x="181" y="332" class="st0" width="210" height="30"/>
+	<rect x="286" y="332" class="st1" width="105" height="30"/>
+	<polygon class="st0" points="301,452 0,452 0,212 75,212 75,242 30,242 30,422 301,422 	"/>
+	<path class="st2" d="M60,0v302h452V0H60z"/>
+	<rect x="90" y="30" class="st0" width="392" height="242"/>
+	<rect x="286" y="30" class="st3" width="196" height="242"/>
+	<path class="st4" d="M340.3,83.3l-9.6,2.7C316,90.2,301,92,286,92s-30-1.8-44.7-6l-9.6-2.7l-96.6,120.9l17.1,8.1
+		c42,19.8,87,29.7,133.8,29.7s91.8-9.9,133.8-29.7l17.1-8.1L340.3,83.3z"/>
+	<path class="st2" d="M436.9,204.2l-17.1,8.1c-42,19.8-87,29.7-133.8,29.7V92c15,0,30-1.8,44.7-6l9.6-2.7L436.9,204.2z"/>
+	<rect x="391" y="47" class="st2" width="61" height="30"/>
+	<rect x="286" y="392" class="st2" width="113.8" height="90"/>
+	<polygon class="st0" points="512,512 512,362 429.8,362 399.8,392 399.8,482 429.8,512 	"/>
+</g>
+</svg>

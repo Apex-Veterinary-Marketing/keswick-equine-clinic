@@ -1,0 +1,13 @@
+---
+// Blog category template (Webflow "Categories" collection, live URL /categories/<slug>). The live
+// template page has an empty body — no header, footer or content — so each category page is blank.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAllBlogCategories } from "../../lib/data/blogCategories";
+
+export async function getStaticPaths() {
+  const categories = await getAllBlogCategories();
+  return categories.map((category) => ({ params: { slug: category.id }, props: { category } }));
+}
+---
+
+<BaseLayout title="Keswick Equine Clinic" titleTemplate="full" utility breadcrumb={false} />

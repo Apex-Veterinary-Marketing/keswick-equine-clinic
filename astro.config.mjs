@@ -38,7 +38,9 @@ const singleSitemap = {
       const indexable = all.filter((entry) => {
         const loc = entry.match(/<loc>([^<]+)<\/loc>/)?.[1];
         if (!loc) return false;
-        const file = path.join(out, decodeURI(new URL(loc).pathname), 'index.html');
+        // build.format "file": /faq -> faq.html, / -> index.html
+        const pathname = decodeURI(new URL(loc).pathname).replace(/\/$/, '');
+        const file = path.join(out, pathname ? `${pathname}.html` : 'index.html');
         if (!fs.existsSync(file)) return true;
         const html = fs.readFileSync(file, 'utf8');
         const noindex = /<meta name="robots" content="[^"]*noindex/i.test(html);
@@ -60,6 +62,22 @@ const singleSitemap = {
 
 export default defineConfig({
   site: siteUrl,
+  // Exact replica of a Webflow site: keep its URLs as they are (/contact-us, never /contact-us/).
+  // Pages build as contact-us.html, which Cloudflare's auto-trailing-slash serves at /contact-us.
+  build: { format: 'file' },
+  trailingSlash: 'never',
+  // Every live Webflow URL is kept as is; these cover the skeleton's default routes that the
+  // live site never had (also 301'd by Cloudflare: public/_redirects).
+  redirects: {
+    "/services": "/equine-clinic-in-gordonsville",
+    "/faq": "/",
+    "/search": "/",
+    // hidden service boxes on /equine-clinic-in-gordonsville link to these template leftovers (404 on the live site)
+    "/services/surgery/spay-neuter-in-tampa": "/equine-clinic-in-gordonsville",
+    "/services/surgery/cancer-surgery": "/equine-clinic-in-gordonsville",
+    "/services/surgery/pet-internal-surgery-in-tampa": "/equine-clinic-in-gordonsville",
+    "/services/surgery/pet-ear-surgery-in-tampa": "/equine-clinic-in-gordonsville",
+  },
   // sitemap() lists every route; singleSitemap turns that into /sitemap.xml,
   // which robots.txt (src/pages/robots.txt.ts) points to.
   integrations: [sitemap(), singleSitemap],

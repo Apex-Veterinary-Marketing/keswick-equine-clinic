@@ -1,0 +1,8 @@
+---
+// Exact replica of testimonials on www.keswickequineclinic.com: the live page's own markup
+// (src/ported/testimonials.html, made by scripts/port-home.py). Styles: webflow.css + site.css.
+import PortedPage from "../components/PortedPage.astro";
+import html from "../ported/testimonials.html?raw";
+---
+
+<PortedPage html={html} title={'Testimonials I Keswick Equine Clinic'} description={'Take A Look At What Our Clients Say About Us!'} />

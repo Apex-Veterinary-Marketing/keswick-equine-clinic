@@ -1,0 +1,552 @@
+---
+// Behaviour for the markup ported from the live Webflow site
+// (www.keswickequineclinic.com), replacing webflow.js + its interactions (IX2).
+// Everything hooks onto the live class names; the IX2 data (events, action lists and the
+// Webflow presets) was decoded from the live page chunk with scripts/parse-ix2.py
+// (client-docs/live/ix2.json), and the ambiguous ones measured on the live pages:
+//   * scroll entrances: slideInBottom / slideInLeft / slideInRight / flipInTop / fadeIn
+//     (1000ms outQuart), fadeOut (1000ms inQuart), jello (skew -12deg, elastic return)
+//   * .content-block replays: slides in each time it enters the view, fades out when it leaves
+//   * hovers: homepage gallery tiles (a-10/a-11), service boxes (a-20/a-21), virtual-tour
+//     gallery overlays (a-4/a-5), review widget (a-13/a-14, a-17/a-18, desktop only)
+//   * popups: team bios (a-33/a-32), stallion modal (a-34/a-35), review widget (a-19/a-12/a-15/a-16)
+//   * header dropdowns (data-hover="false": click) and the mobile menu
+//     (w-nav, collapse "medium", default animation, 400ms ease)
+//   * the virtual-tour lightbox: Webflow's own lightbox DOM (webflow.js w-lightbox, one "Clinic Photos" group)
+//   * Webflow-native forms: until each is wired to a real endpoint a submit shows the
+//     form's own failure message instead of pretending.
+// Left out because they have no visible effect on the live site: the navbar scroll IX
+// (a-26 / a-27) and the callbar's a-3 have no target, the blog-card arrow move (a / a-2)
+// targets an element of another site, and the "opening soon" modal (a-23 / a-22) sits inside
+// a .hide wrapper.
+---
+
+<style is:global>
+  /* Webflow form states */
+  .w-form-done, .w-form-fail { display: none; }
+  form.is-hidden { display: none; }
+  .w-form.show-done .w-form-done, .w-form.show-fail .w-form-fail { display: block; }
+
+  /* IX2 entrances: hidden before the script runs them (webflow.js sets opacity:0 inline at load). */
+  .ix-js .slide-in, .ix-js .slide-in-2, .ix-js .slide-in-3, .ix-js .slide-in-4, .ix-js .slide-right-1,
+  .ix-js .content-block, .ix-js .service-content-image,
+  .ix-js [data-w-id="22d3590e-f42c-e639-adaf-ba77ae76293e"],
+  .ix-js [data-w-id="29fc170e-85d3-7dd2-8b3c-8c9fde480bc9"],
+  .ix-js [data-w-id="21b0e219-7cd6-e33c-6015-b1bf4f9b86e0"],
+  .ix-js [data-w-id="390ab115-24eb-0e1d-ac15-c6b0bd1142f4"],
+  .ix-js [data-w-id="760dc704-8f0c-63db-e98f-65577b78a7d8"],
+  .ix-js [data-w-id="86570943-576d-1c4c-74bd-c3b4223a69e6"],
+  .ix-js [data-w-id="eb174c9f-67c5-a211-2113-6b30d73d34c2"] { opacity: 0; }
+  /* blog entrances that only run at 768px and up (the live pages' head <style>) */
+  @media (min-width: 768px) {
+    .ix-js [data-w-id="13a3cbd0-a6c0-0233-f934-54ecbcda38ed"],
+    .ix-js [data-w-id="7f87fd87-ce56-d48c-42d3-f2ae68f89683"],
+    .ix-js [data-w-id="7f87fd87-ce56-d48c-42d3-f2ae68f89685"],
+    .ix-js [data-w-id="7f87fd87-ce56-d48c-42d3-f2ae68f89690"],
+    .ix-js [data-w-id="1fab8a73-f2fe-730d-b043-f27c53da2104"] { opacity: 0; }
+  }
+
+  /* IX initial states that are an identity 3D transform: each element gets its own compositing
+     layer, which changes how Chrome resamples a photo, so they are kept. */
+  .gallery-grid-image, .service-box-link, .gallery-image {
+    transform: translate3d(0px, 0px, 0px) scale3d(1, 1, 1) rotateX(0deg) rotateY(0deg) rotateZ(0deg) skew(0deg, 0deg);
+    transform-style: preserve-3d;
+  }
+  /* homepage / office gallery tiles (a-10 / a-11): scale 1.1 (500ms) and turn -2deg (500ms easeIn) */
+  .gallery-grid-image { transition: scale var(--motion-duration-ix-out) var(--ix-ease-default), rotate var(--motion-duration-ix-out) var(--ix-ease-in); }
+  .gallery-grid-item:hover .gallery-grid-image { scale: 1.1; rotate: -2deg; }
+  /* services page boxes (a-20 / a-21): scale 1.05 over 500ms */
+  .service-box-link { transition: scale var(--motion-duration-ix-out) var(--ix-ease-default); }
+  .service-box-link:hover { scale: 1.05; }
+  /* virtual-tour gallery (a-4 / a-5): the overlay fades in over 100ms (easeIn) and out over 100ms */
+  :root .gallery-image-box .gallery-image-box-hover { display: none; opacity: 1; }
+  :root .gallery-image-box:hover .gallery-image-box-hover { display: flex; animation: ix-fade-in var(--motion-duration-ix-fast) var(--ix-ease-in) both; }
+  @keyframes ix-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+  /* team bios (a-33 open: the sibling .team-bio-more shows and fades in over 500ms; a-32 close: hidden at once) */
+  :root .team-bio-more { display: none; opacity: 0; }
+  :root .team-bio-more.is-open { display: flex; animation: ix-fade-in var(--motion-duration-ix-out) linear both; }
+  /* stallion modal (a-34 open: flex, fades in over 500ms after 250ms; a-35 close: fades out, then hidden) */
+  :root .stallion-modal { display: none; opacity: 0; transition: opacity var(--motion-duration-ix-out) linear; }
+  :root .stallion-modal.is-open { display: flex; }
+  :root .stallion-modal.is-shown { opacity: 1; }
+
+  /* review widget rest state (IX2 initial groups of a-19 / a-15 / a-16) */
+  .rm-wrapper.main { opacity: 0; }
+  .rm-wrapper.main .rm-modal.main { opacity: 0; transform: scale3d(0.8, 0.8, 1); }
+  .rm-modal-wrapper .rm-content._1 { display: flex; }
+  .rm-modal-wrapper .rm-content._2, .rm-modal-wrapper .rm-content._3 { opacity: 0; }
+
+  /* review widget (a-19 open, a-12 close, a-15 like, a-16 dislike, a-13/a-14 + a-17/a-18 hovers on desktop) */
+  .rm-wrapper.main.is-open { display: flex; animation: motion-fade-in var(--motion-duration-ix-out) var(--motion-ease) both; }
+  .rm-wrapper.main.is-open .rm-modal { animation: rm-pop var(--motion-duration-ix-out) var(--motion-ease) both; }
+  @keyframes rm-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+  [data-rm-state="like"] .rm-content._1, [data-rm-state="dislike"] .rm-content._1 { display: none; }
+  [data-rm-state="like"] .rm-content._2, [data-rm-state="dislike"] .rm-content._3 { display: flex; animation: motion-fade-in var(--motion-duration-ix-out) var(--motion-ease) both; }
+  [data-rm-state="like"] .rm-pet.neutral, [data-rm-state="dislike"] .rm-pet.neutral { display: none; }
+  [data-rm-state="like"] .rm-pet.happy, [data-rm-state="dislike"] .rm-pet.sad { display: inline-block; }
+  @media (min-width: 992px) {
+    .rm-options-image, .rm-social-icon-wrapper { transition: transform var(--motion-duration-ix-lift) var(--motion-ease); }
+    .rm-options-link-block:hover .rm-options-image { transform: scale(1.1); }
+    .rm-social-link-block:hover .rm-social-icon-wrapper { transform: scale(1.1); }
+    .rm-option-deco-1, .rm-option-deco-2, .rm-option-deco-3 { opacity: 0; transition: opacity var(--motion-duration-ix-out) var(--ix-ease-default); }
+    /* a-13's first group is the rest state: each decoration waits 48px lower (and off to the side) */
+    .rm-option-deco-1 { transform: translate(40px, 48px); }
+    .rm-option-deco-2 { transform: translate(0, 48px); }
+    .rm-option-deco-3 { transform: translate(-32px, 48px); }
+    .rm-options-link-block:hover .rm-option-deco-1 { opacity: 1; animation: rm-deco-1 var(--motion-duration-ix-lift) var(--ix-ease-default) both; }
+    .rm-options-link-block:hover .rm-option-deco-2 { opacity: 1; animation: rm-deco-2 var(--motion-duration-ix-lift) var(--ix-ease-default) both; }
+    .rm-options-link-block:hover .rm-option-deco-3 { opacity: 1; animation: rm-deco-3 var(--motion-duration-ix-lift) var(--ix-ease-default) both; }
+  }
+  @keyframes rm-deco-1 { from { opacity: 0; transform: translate(40px, 48px); } to { opacity: 1; transform: none; } }
+  @keyframes rm-deco-2 { from { opacity: 0; transform: translate(0, 48px); } to { opacity: 1; transform: none; } }
+  @keyframes rm-deco-3 { from { opacity: 0; transform: translate(-32px, 48px); } to { opacity: 1; transform: none; } }
+
+</style>
+
+<script>
+  const desktop = window.matchMedia("(min-width: 992px)");
+  const OUT_QUART = "cubic-bezier(0.165, 0.84, 0.44, 1)";
+  const IN_QUART = "cubic-bezier(0.895, 0.03, 0.685, 0.22)";
+  const FINAL = "translate3d(0px, 0px, 0px) scale3d(1, 1, 1) rotateX(0deg) rotateY(0deg) rotateZ(0deg) skew(0deg, 0deg)";
+  const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
+  const byId = (id: string) => all(`[data-w-id="${id}"]`);
+  const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+  // ---------- scroll entrances (Webflow presets; each starts when the element enters the view) ----------
+  type Preset = "slideInBottom" | "slideInLeft" | "slideInRight" | "flipInTop" | "fadeIn";
+  const FROM: Record<Preset, string | null> = {
+    slideInBottom: "translate3d(0px, 100px, 0px)",
+    slideInLeft: "translate3d(-100px, 0px, 0px)",
+    slideInRight: "translate3d(100px, 0px, 0px)",
+    flipInTop: "translate3d(0px, 0px, 0px) rotateX(90deg)",
+    fadeIn: null,
+  };
+  const started = new WeakSet<HTMLElement>();
+  const play = (el: HTMLElement, preset: Preset) => {
+    const from = FROM[preset];
+    el.style.transition = "none";
+    if (from) el.style.transform = from;
+    void el.offsetWidth; // commit the start state
+    el.style.transition = `opacity 1000ms ${OUT_QUART}${from ? `, transform 1000ms ${OUT_QUART}` : ""}`;
+    el.style.opacity = "1";
+    if (from) {
+      el.style.transform = FINAL;
+      el.style.transformStyle = "preserve-3d";
+    }
+    window.setTimeout(() => (el.style.transition = ""), 1050);
+  };
+  /** minWidth: the smallest Webflow breakpoint the event runs at (768 = "main" + "medium" only). */
+  const entrance = (el: HTMLElement, preset: Preset, delay: number, minWidth = 0) => {
+    if (window.innerWidth < minWidth) return;
+    el.style.opacity = "0";
+    // Webflow's scroll check counts an element with no box (inside a hidden wrapper) as in view and runs it
+    // right away; IntersectionObserver never reports those, so start them directly.
+    const hidden = el.getClientRects().length === 0;
+    const io = new IntersectionObserver((entries) => {
+      if (!hidden && !entries.some((en) => en.isIntersecting)) return;
+      io.disconnect();
+      window.setTimeout(() => {
+        // an element with two entrance events (the CTA container: e-29 at 200ms and .slide-in-2 at 400ms)
+        // animates once on the live site: the first one to start wins, the later one is ignored
+        if (started.has(el)) return;
+        started.add(el);
+        play(el, preset);
+      }, delay);
+    });
+    io.observe(el);
+  };
+  // class events (site-wide)
+  all(".slide-in").forEach((el) => entrance(el, "slideInBottom", 200)); // e-3
+  all(".slide-in-2").forEach((el) => entrance(el, "slideInBottom", 400)); // e-5
+  all(".slide-in-3").forEach((el) => entrance(el, "slideInBottom", 600)); // e-7
+  all(".slide-in-4").forEach((el) => entrance(el, "slideInBottom", 800)); // e-9
+  all(".slide-right-1").forEach((el) => entrance(el, "slideInRight", 200)); // e-13
+  all(".service-content-image").forEach((el) => entrance(el, "slideInRight", 200)); // e-23
+  // element events (each id only exists on the page that has the event)
+  const ELEMENT_ENTRANCES: [string, Preset, number, number?][] = [
+    ["3fd4eb90-2fb2-0471-375b-7fb912625ce1", "flipInTop", 0], // home: "Owner-Operated" section
+    ["22d3590e-f42c-e639-adaf-ba77ae76293e", "slideInBottom", 200], // CTA band container (every page)
+    ["f9995cf6-3eea-9634-3795-d0c700c06bf4", "flipInTop", 0], // services, about pages, policies
+    ["29fc170e-85d3-7dd2-8b3c-8c9fde480bc9", "slideInBottom", 200], // meet the team, office policies
+    ["21b0e219-7cd6-e33c-6015-b1bf4f9b86e0", "flipInTop", 0], // contact
+    ["390ab115-24eb-0e1d-ac15-c6b0bd1142f4", "flipInTop", 0], // payment options
+    ["760dc704-8f0c-63db-e98f-65577b78a7d8", "flipInTop", 0],
+    ["86570943-576d-1c4c-74bd-c3b4223a69e6", "flipInTop", 0],
+    ["eb174c9f-67c5-a211-2113-6b30d73d34c2", "flipInTop", 0],
+    ["b563ddbf-fe0c-0b88-df50-65fc9ca07bc5", "flipInTop", 0], // blog list section
+    ["13a3cbd0-a6c0-0233-f934-54ecbcda38ed", "fadeIn", 800, 768], // blog list post cards
+    ["7f87fd87-ce56-d48c-42d3-f2ae68f89683", "slideInBottom", 1200, 768], // blog post title
+    ["7f87fd87-ce56-d48c-42d3-f2ae68f89685", "slideInBottom", 1450, 768], // blog post byline
+    ["7f87fd87-ce56-d48c-42d3-f2ae68f89690", "slideInBottom", 1450, 768], // blog post image
+    ["1fab8a73-f2fe-730d-b043-f27c53da2104", "fadeIn", 250, 768], // "Our Latest Stories" cards
+  ];
+  ELEMENT_ENTRANCES.forEach(([id, preset, delay, minWidth]) => byId(id).forEach((el) => entrance(el, preset, delay, minWidth)));
+
+  // ---------- .content-block (e-21 / e-22): slideInLeft (200ms) on every entry, fadeOut when it leaves ----------
+  all(".content-block").forEach((el) => {
+    el.style.opacity = "0";
+    let seen = false;
+    let timer = 0;
+    new IntersectionObserver((entries) => {
+      const inView = entries.some((en) => en.isIntersecting);
+      window.clearTimeout(timer);
+      if (inView) {
+        seen = true;
+        timer = window.setTimeout(() => play(el, "slideInLeft"), 200);
+      } else if (seen) {
+        el.style.transition = `opacity 1000ms ${IN_QUART}`;
+        el.style.opacity = "0";
+      }
+    }).observe(el);
+  });
+
+  // ---------- .fade-out-block (e-27): fades out (1000ms inQuart) 400ms after it enters the view ----------
+  all(".fade-out-block").forEach((el) => {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
+      io.disconnect();
+      window.setTimeout(() => {
+        el.style.transition = `opacity 1000ms ${IN_QUART}`;
+        el.style.opacity = "0";
+      }, 400);
+    });
+    io.observe(el);
+  });
+
+  // ---------- .page-wrapper (e-25): jello 200ms after it enters the view ----------
+  // skew to -12deg over 100ms (outQuart), then back to 0 over 1000ms (outElastic)
+  const outElastic = (t: number) => {
+    if (t === 0 || t === 1) return t;
+    const p = 0.3, s = p / 4;
+    return Math.pow(2, -10 * t) * Math.sin(((t - s) * (2 * Math.PI)) / p) + 1;
+  };
+  const skew = (deg: number) => `translate3d(0px, 0px, 0px) scale3d(1, 1, 1) rotateX(0deg) rotateY(0deg) rotateZ(0deg) skew(${deg}deg, ${deg}deg)`;
+  all(".page-wrapper").forEach((el) => {
+    const io = new IntersectionObserver(async (entries) => {
+      if (!entries.some((en) => en.isIntersecting)) return;
+      io.disconnect();
+      await wait(200);
+      await el.animate([{ transform: skew(0) }, { transform: skew(-12) }], { duration: 100, easing: OUT_QUART, fill: "forwards" }).finished;
+      const frames = Array.from({ length: 41 }, (_, i) => ({ transform: skew(-12 * (1 - outElastic(i / 40))) }));
+      await el.animate(frames, { duration: 1000, easing: "linear", fill: "forwards" }).finished;
+      el.style.transform = FINAL;
+      el.getAnimations().forEach((a) => a.cancel());
+    });
+    io.observe(el);
+  });
+
+  // ---------- page load (a-23): shows the "opening soon" modal (flex, fades in over 500ms after 500ms) ----------
+  // It sits inside the footer's .hide wrapper, so it is never visible; pages without the event leave it alone.
+  const NO_PAGE_START = new Set([
+    "/for-pet-owners/deworming", "/for-pet-owners/is-your-horse-choking", "/for-pet-owners/what-is-equine-colic",
+    "/for-pet-owners/what-is-equine-laminitis", "/services/dental-radiographs-in-gordonsville",
+    "/services/emergency-equine-veterinarians-in-gordonsville", "/services/equine-ambulatory-services-in-gordonsville",
+    "/services/equine-frozen-semen-in-gordonsville", "/services/equine-gastroscopy-and-endoscopy-in-gordonsville",
+    "/services/equine-haul-in-appointments-in-gordonsville", "/services/equine-in-house-labwork",
+    "/services/equine-regenerative-therapies-in-gordonsville", "/services/equine-reproduction-services-in-gordonsville",
+    "/services/equine-sports-medicine-gordonsville", "/services/on-site-pharmacy",
+  ]);
+  const here = location.pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+  if (!NO_PAGE_START.has(here) && !here.startsWith("/news/")) {
+    all(".modal-wrapper.opening-soon").forEach((m) => {
+      m.style.display = "flex";
+      m.style.opacity = "0";
+      window.setTimeout(() => { m.style.transition = "opacity 500ms ease"; m.style.opacity = "1"; }, 500);
+    });
+  }
+
+  // ---------- team bios (a-33 / a-32) and the stallion modal (a-34 / a-35) ----------
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    const readBio = t.closest?.(".button-2.read-bio");
+    if (readBio) {
+      e.preventDefault();
+      [...(readBio.parentElement?.children ?? [])].filter((c) => c !== readBio && c.classList.contains("team-bio-more")).forEach((m) => m.classList.add("is-open"));
+      return;
+    }
+    const closeBio = t.closest?.(".button-2.button-light");
+    if (closeBio) {
+      e.preventDefault();
+      closeBio.closest(".team-bio-more")?.classList.remove("is-open");
+      return;
+    }
+    const stallion = t.closest?.(".button.button-stalliion");
+    if (stallion) {
+      e.preventDefault();
+      [...(stallion.parentElement?.children ?? [])].filter((c) => c !== stallion && c.classList.contains("stallion-modal")).forEach((m) => {
+        m.classList.add("is-open");
+        window.setTimeout(() => m.classList.add("is-shown"), 250);
+      });
+      return;
+    }
+    const closeStallion = t.closest?.(".stallion-modal-close-button");
+    if (closeStallion) {
+      e.preventDefault();
+      const m = closeStallion.closest(".stallion-modal");
+      m?.classList.remove("is-shown");
+      window.setTimeout(() => m?.classList.remove("is-open"), 500);
+    }
+  });
+
+  // ---------- header dropdowns (webflow.js w-dropdown, data-hover="false": click toggles .w--open) ----------
+  const setOpen = (dd: Element, open: boolean) => {
+    dd.classList.toggle("w--open", open);
+    dd.querySelector(":scope > .w-dropdown-toggle")?.classList.toggle("w--open", open);
+    dd.querySelector(":scope > .w-dropdown-list")?.classList.toggle("w--open", open);
+    dd.querySelector(":scope > .w-dropdown-toggle")?.setAttribute("aria-expanded", String(open));
+  };
+  all(".w-dropdown-toggle").forEach((t) => {
+    t.setAttribute("role", "button");
+    t.setAttribute("tabindex", "0");
+    t.setAttribute("aria-expanded", "false");
+    const dd = t.closest<HTMLElement>(".w-dropdown");
+    if (!dd) return;
+    const flip = () => {
+      const open = !dd.classList.contains("w--open");
+      setOpen(dd, open);
+      if (open) dd.parentElement?.querySelectorAll(":scope > .w-dropdown.w--open").forEach((o) => o !== dd && setOpen(o, false));
+    };
+    t.addEventListener("click", flip);
+    t.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+      if (e.key === "Escape") setOpen(dd, false);
+    });
+  });
+  document.addEventListener("click", (e) => {
+    all(".w-dropdown.w--open").forEach((dd) => { if (!dd.contains(e.target as Node)) setOpen(dd, false); });
+  });
+
+  // ---------- mobile menu (webflow.js w-nav, data-collapse="medium", data-animation="default", 400ms ease) ----------
+  const nav = document.querySelector<HTMLElement>(".navbar.w-nav");
+  const menu = nav?.querySelector<HTMLElement>(".w-nav-menu") ?? null;
+  const button = nav?.querySelector<HTMLElement>(".w-nav-button") ?? null;
+  const menuHome = menu?.parentElement;
+  const menuNext = menu?.nextSibling ?? null;
+  // webflow.js mounts the (empty, hidden) overlay at load and moves the menu into it while open
+  const navOverlay = document.createElement("div");
+  navOverlay.className = "w-nav-overlay";
+  navOverlay.setAttribute("data-wf-ignore", "");
+  navOverlay.id = "w-nav-overlay-0";
+  nav?.appendChild(navOverlay);
+  let overlay: HTMLElement | null = null;
+  const OPEN_MARKS: [string, string][] = [
+    [".w-nav-link", "w--nav-link-open"],
+    [".w-dropdown", "w--nav-dropdown-open"],
+    [".w-dropdown-toggle", "w--nav-dropdown-toggle-open"],
+    [".w-dropdown-list", "w--nav-dropdown-list-open"],
+  ];
+  const openMenu = () => {
+    if (!nav || !menu || !button) return;
+    overlay = navOverlay;
+    overlay.appendChild(menu);
+    menu.setAttribute("data-nav-menu-open", "");
+    // webflow.js marks the open menu's links and dropdowns (their mobile styles key off these)
+    OPEN_MARKS.forEach(([sel, cls]) => menu.querySelectorAll(sel).forEach((el) => el.classList.add(cls)));
+    overlay.style.display = "block";
+    const h = menu.offsetHeight;
+    overlay.style.height = `${h}px`;
+    menu.style.transition = "none";
+    menu.style.transform = `translateY(-${h}px)`;
+    void menu.getBoundingClientRect(); // commit the off-screen start position, then slide in
+    menu.style.transition = "transform 400ms ease";
+    menu.style.transform = "translateY(0px)";
+    button.classList.add("w--open");
+    button.setAttribute("aria-expanded", "true");
+  };
+  const closeMenu = (instant = false) => {
+    if (!menu || !button || !overlay) return;
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      menu.removeAttribute("data-nav-menu-open");
+      menu.style.transform = "";
+      menu.style.transition = "";
+      OPEN_MARKS.forEach(([sel, cls]) => menu.querySelectorAll(sel).forEach((el) => el.classList.remove(cls)));
+      menuHome?.insertBefore(menu, menuNext);
+      navOverlay.style.display = "";
+      navOverlay.style.height = "";
+      overlay = null;
+    };
+    button.classList.remove("w--open");
+    button.setAttribute("aria-expanded", "false");
+    if (instant) return done();
+    menu.style.transform = `translateY(-${menu.offsetHeight}px)`;
+    window.setTimeout(done, 420);
+  };
+  button?.setAttribute("role", "button");
+  button?.setAttribute("tabindex", "0");
+  button?.setAttribute("aria-expanded", "false");
+  button?.addEventListener("click", () => (overlay ? closeMenu() : openMenu()));
+  button?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); button.click(); }
+  });
+  desktop.addEventListener("change", () => closeMenu(true));
+
+  // ---------- review widget ("How'd we do?") ----------
+  const rm = document.querySelector<HTMLElement>(".rm-wrapper.main");
+  const resetRm = () => rm?.removeAttribute("data-rm-state");
+  const closeRm = () => {
+    rm?.classList.remove("is-open");
+    resetRm();
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    if (t.closest?.(".rm-trigger")) {
+      e.preventDefault();
+      resetRm();
+      rm?.classList.add("is-open");
+      return;
+    }
+    if (!rm) return;
+    const option = t.closest?.(".rm-options-link-block");
+    if (option && rm.contains(option)) {
+      e.preventDefault();
+      rm.setAttribute("data-rm-state", option.classList.contains("dislike") ? "dislike" : "like");
+      return;
+    }
+    if (t.closest?.(".rm-wrapper.main .close")) closeRm();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && rm?.classList.contains("is-open")) closeRm();
+  });
+
+  // ---------- lightbox (webflow.js w-lightbox) ----------
+  // Builds Webflow's own lightbox DOM (styled by its w-lightbox-* rules in webflow.css):
+  // backdrop fading in over 300ms, the image view with a spinner while it loads, prev/next
+  // controls (inactive at the ends: no wrap-around), a close control and the thumbnail
+  // strip. Clicking the image shows the next one; clicking the backdrop, the close control
+  // or pressing Escape closes it. <html> gets w-lightbox-noscroll while it is open.
+  const mk = (cls: string, attrs: Record<string, string> = {}, tag = "div") => {
+    const n = document.createElement(tag);
+    n.className = cls;
+    Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+    return n;
+  };
+  let lb: { backdrop: HTMLElement; content: HTMLElement; left: HTMLElement; right: HTMLElement; spinner: HTMLElement; items: HTMLElement[]; urls: string[]; index: number; opener: HTMLElement } | null = null;
+  const setControl = (c: HTMLElement, active: boolean) => {
+    c.classList.toggle("w-lightbox-inactive", !active);
+    c.setAttribute("aria-hidden", String(!active));
+    c.setAttribute("tabindex", active ? "0" : "-1");
+  };
+  const showItem = (i: number) => {
+    if (!lb || i < 0 || i >= lb.urls.length) return;
+    const box = lb;
+    box.index = i;
+    box.items.forEach((it, n) => {
+      it.classList.toggle("w-lightbox-active", n === i);
+      if (n === i) it.setAttribute("aria-selected", "true");
+      else it.removeAttribute("aria-selected");
+    });
+    setControl(box.left, i > 0);
+    setControl(box.right, i < box.urls.length - 1);
+    box.spinner.classList.remove("w-lightbox-hide");
+    box.spinner.setAttribute("aria-hidden", "false");
+    const view = mk("w-lightbox-view", { tabindex: "0", id: "w-lightbox-view" });
+    const frame = mk("w-lightbox-frame");
+    const figure = mk("w-lightbox-figure", {}, "figure");
+    const img = mk("w-lightbox-img w-lightbox-image", {}, "img") as HTMLImageElement;
+    figure.appendChild(img);
+    frame.appendChild(figure);
+    view.appendChild(frame);
+    img.onload = () => {
+      if (lb !== box || box.index !== i) return;
+      box.content.querySelectorAll(".w-lightbox-view").forEach((v) => v !== view && v.remove());
+      box.spinner.classList.add("w-lightbox-hide");
+      box.spinner.setAttribute("aria-hidden", "true");
+      view.style.transition = "opacity 300ms";
+      requestAnimationFrame(() => (view.style.opacity = "1"));
+    };
+    box.content.prepend(view);
+    img.src = box.urls[i];
+  };
+  const closeLightbox = () => {
+    if (!lb) return;
+    const { backdrop, opener } = lb;
+    lb = null;
+    backdrop.style.opacity = "0";
+    window.setTimeout(() => backdrop.remove(), 300);
+    document.documentElement.classList.remove("w-lightbox-noscroll");
+    opener.focus();
+  };
+  const openLightbox = (a: HTMLAnchorElement) => {
+    const name = a.dataset.lightbox;
+    const group = name && name !== "single" ? [...document.querySelectorAll<HTMLAnchorElement>(`a[data-lightbox="${CSS.escape(name)}"]`)] : [a];
+    const urls = group.map((g) => g.getAttribute("href") || "");
+    const backdrop = mk("w-lightbox-backdrop", { role: "dialog", "aria-modal": "true", "aria-label": "Image viewer" });
+    const container = mk("w-lightbox-container");
+    const content = mk("w-lightbox-content" + (urls.length > 1 ? " w-lightbox-group" : ""));
+    const spinner = mk("w-lightbox-spinner", { role: "progressbar", "aria-live": "polite", "aria-valuetext": "Loading image" });
+    const left = mk("w-lightbox-control w-lightbox-left", { role: "button", "aria-controls": "w-lightbox-view", "aria-label": "previous image" });
+    const right = mk("w-lightbox-control w-lightbox-right", { role: "button", "aria-controls": "w-lightbox-view", "aria-label": "next image" });
+    const close = mk("w-lightbox-control w-lightbox-close", { role: "button", "aria-label": "close lightbox", tabindex: "0" });
+    content.append(spinner, left, right, close);
+    container.appendChild(content);
+    const items: HTMLElement[] = [];
+    if (urls.length > 1) {
+      const strip = mk("w-lightbox-strip", { role: "tablist" });
+      urls.forEach((u, n) => {
+        const item = mk("w-lightbox-item", { tabindex: "0", "aria-controls": "w-lightbox-view", role: "tab", "aria-label": `show item ${n + 1} of ${urls.length}` });
+        const thumb = mk("w-lightbox-thumbnail");
+        const timg = mk("w-lightbox-img w-lightbox-thumbnail-image", {}, "img") as HTMLImageElement;
+        timg.onload = () => timg.classList.add(timg.naturalWidth > timg.naturalHeight ? "w-lightbox-wide" : "w-lightbox-tall");
+        timg.src = u;
+        thumb.appendChild(timg);
+        item.appendChild(thumb);
+        item.addEventListener("click", () => showItem(n));
+        item.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showItem(n); } });
+        strip.appendChild(item);
+        items.push(item);
+      });
+      container.appendChild(strip);
+    }
+    backdrop.appendChild(container);
+    backdrop.style.opacity = "0";
+    document.body.appendChild(backdrop);
+    document.documentElement.classList.add("w-lightbox-noscroll");
+    lb = { backdrop, content, left, right, spinner, items, urls, index: 0, opener: a };
+    backdrop.style.transition = "all, opacity 300ms";
+    requestAnimationFrame(() => (backdrop.style.opacity = "1"));
+    showItem(Math.max(0, group.indexOf(a)));
+    close.focus();
+    backdrop.addEventListener("click", (e) => {
+      const t = e.target as Element;
+      if (!lb) return;
+      if (t.closest(".w-lightbox-left")) return showItem(lb.index - 1);
+      if (t.closest(".w-lightbox-right")) return showItem(lb.index + 1);
+      if (t.closest(".w-lightbox-close")) return closeLightbox();
+      if (t.closest(".w-lightbox-figure")) return lb.urls.length > 1 ? showItem(lb.index + 1) : undefined;
+      if (t.closest(".w-lightbox-strip")) return;
+      closeLightbox();
+    });
+  };
+  document.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[data-lightbox]");
+    if (!a) return;
+    e.preventDefault();
+    openLightbox(a);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!lb) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowLeft") showItem(lb.index - 1);
+    if (e.key === "ArrowRight") showItem(lb.index + 1);
+  });
+
+  // Webflow lightboxes with no items do nothing on the live site
+  document.querySelectorAll<HTMLAnchorElement>("a.w-lightbox:not([data-lightbox])").forEach((a) =>
+    a.addEventListener("click", (e) => e.preventDefault())
+  );
+
+  // ---------- Webflow-native forms (not connected yet) ----------
+  // (webflow.js would mount a Turnstile container once Cloudflare's script answers; on this site it
+  //  never does before the visitor scrolls — the forms stay as published.)
+  document.querySelectorAll<HTMLFormElement>(".w-form form").forEach((form) => {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      form.closest(".w-form")?.classList.add("show-fail");
+      console.warn(`Form "${form.id || form.name}" is not connected to a form service yet (it posted to Webflow on the old site).`);
+    });
+  });
+</script>

@@ -56,6 +56,8 @@ export interface SiteInfo {
   footerAbout?: string; // ~160-char practice blurb, Footer's About Us column
   cityState?: string; // "[CITY, ST]" display string
   googleWidgetId?: string;
+  gtmId?: string; // Google Tag Manager container id (rendered by GoogleTagManager.astro); from the live site's head custom code
+  metaPixelId?: string; // Meta (Facebook) Pixel id, from the live site's head custom code
   // UserWay accessibility-widget account id. Optional override only — leave
   // unset to use the agency's own company-wide account (E6izlREqK3, baked
   // into AccessibilityWidget.astro as the default); set this only if a
@@ -76,36 +78,37 @@ export interface SiteInfo {
   businessSchemaType?: string | string[];
 }
 
-// Placeholder example data — replace during client intake. Kept non-empty
-// so components/pages have something real to render while the skeleton is
-// being built and reviewed.
+// Imported from the live Webflow site (www.keswickequineclinic.com). This 2021 build has no
+// Practice Information CMS collection: values come from the published pages (homepage
+// "Call Or Visit Us Today!" block, footer, map embed) and the site's head custom code (GTM).
 export const siteInfo: SiteInfo = {
-  practiceName: "[Practice Name]",
-  phoneNumber: "(000) 000-0000",
-  email: "hello@example.com",
-  address: "123 Main St",
-  addressLine2: "[City, ST 00000]",
-  bookingUrl: "/appointment-request",
-  bookingLabel: "Book Now",
-  cityState: "[City, ST]",
-  hours: "<p>Mon&ndash;Fri: 8am&ndash;6pm<br>Sat: 9am&ndash;1pm<br>Sun: Closed</p>",
-  // Exactly 160 characters — replace during client intake with real copy.
-  footerAbout:
-    "[Practice Name] provides compassionate, high-quality veterinary care for dogs, cats, and other companion animals throughout [City, ST] and the surrounding area.",
-  // Example values — replace during client intake. Kept non-empty (same
-  // reasoning as the other placeholder fields above) so ReputationWidget's
-  // "leave a public review" stage actually has links to render instead of
-  // silently filtering all three out.
-  googleReviewsLink: "https://g.page/r/example/review",
-  facebookReviewsLink: "https://www.facebook.com/example/reviews",
-  yelpReviewLink: "https://www.yelp.com/biz/example",
-  googleRating: 4.8, // example value — matches the real V2 export's placeholder rating
-  googleReviewCount: 120, // example value only, not sourced from anywhere real
-  url: "https://example.com", // REPLACE with the real domain before launch — see the field comment above
-  // Placeholder mark + wordmark (scripts/generate-logo-placeholders.mjs) —
-  // proves Header's crossfade renders end-to-end. REPLACE both with the
-  // client's real logo files before launch (same public/ paths, or update
-  // these to point at new ones).
-  logoWhite: "/logo-white.svg",
-  logoColor: "/logo-color.svg",
+  practiceName: "Keswick Equine Clinic",
+  // The live site has no call-tracking number: every tel: link dials the practice line.
+  phoneNumber: "(540) 832-3030",
+  email: "office@keswickequineclinic.com",
+  // No street address is published on the live site (only the map pin); city/state only.
+  addressLine2: "Gordonsville, VA",
+  addressLocality: "Gordonsville",
+  addressRegion: "VA",
+  cityState: "Gordonsville, VA",
+  addressLink: "https://goo.gl/maps/1KBy8ZbbfWrmA1pD8",
+  serviceAreaOfCoverage: "Gordonsville, VA and surrounding areas",
+  bookingUrl: "/contact-us",
+  bookingLabel: "Contact Us",
+  hours: "<p>Monday - Friday (7:30AM to 4:30PM)<br><br>Doctors are on call 24/7, 365 days</p>",
+  openingHoursSpecification: [
+    { dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "07:30", closes: "16:30" },
+  ],
+  mapEmbedLink: "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d1569.1279963599031!2d-78.1915919!3d38.1342401!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89b40952020d71fb%3A0x46d0c1cb8044f410!2sKeswick%20Equine%20Clinic!5e0!3m2!1sen!2sgt!4v1639635257338!5m2!1sen!2sgt",
+  googleReviewsLink: "https://www.google.com/search?q=Keswick+Equine+Clinic#lrd=0x89b40952020d71fb:0x46d0c1cb8044f410,3,,,,",
+  facebookReviewsLink: "https://web.facebook.com/keswickequineclinic/",
+  yelpReviewLink: "https://www.yelp.com/biz/keswick-equine-clinic-gordonsville-2",
+  googleWidgetId: "ChIJ-3ENAlIJtIkREPREgMvB0EY",
+  footerAbout: "Keswick Equine Clinic provides high-touch, quality equine care in Gordonsville, VA and the surrounding areas, with doctors on call 24/7, 365 days.",
+  businessDescription: "Owner-operated equine veterinary clinic in Gordonsville, Virginia offering ambulatory, haul-in, sports medicine, reproduction and 24/7 emergency care for horses.",
+  gtmId: "GTM-N66MW5KF",
+  url: "https://www.keswickequineclinic.com",
+  businessSchemaType: "VeterinaryCare",
+  logoColor: "/images/site/400_new_logo.jpg",
+  logoWhite: "/images/site/400_new_logo.jpg",
 };

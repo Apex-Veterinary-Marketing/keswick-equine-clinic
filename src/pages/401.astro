@@ -1,0 +1,8 @@
+---
+// Exact replica of the live Webflow password ("Protected page") utility page. No page on the site
+// is password-protected, so nothing links here; the form posted to Webflow's own /.wf_auth.
+import PortedPage from "../components/PortedPage.astro";
+import html from "../ported/401.html?raw";
+---
+
+<PortedPage html={html} title="Protected page" utility noindex breadcrumb={false} />
