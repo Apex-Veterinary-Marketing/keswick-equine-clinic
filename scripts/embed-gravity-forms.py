@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PORTED = ROOT / "src" / "ported"
 
 # Gravity Forms created from the [PRACTICE] templates on onboarding.apexveterinarymarketing.com
-# (notifications go to office@keswickequineclinic.com; each has a Gravity PDF with the same name)
+# (notifications go to KeswickEquineClinic@gmail.com, the practice's forms inbox; each has a Gravity PDF
+#  with the same name)
 GENERAL = 1164      # Keswick Equine Clinic - General Request Form (from [PRACTICE] - General Request Form)
 HOWD_WE_DO = 1165   # Keswick Equine Clinic - How'd We Do? Form (from [PRACTICE] - How'd We Do?)
 FROZEN_SEMEN = 1166 # Keswick Equine Clinic - Frozen Semen Order Form (General Request + the live order fields)
