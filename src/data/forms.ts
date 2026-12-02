@@ -48,4 +48,7 @@
 // intake, never blocks a build.
 export const gravityFormEmbeds: Record<string, string> = {
   // contact: `<iframe src="https://example.com/embed/contact-form/" title="Contact form" loading="lazy" style="width:100%;border:0;min-height:32rem;"></iframe>`,
+  // The skeleton's unlinked /how-did-we-do page (ReputationWidget): the same Gravity Form as the
+  // replica's review widget and /howd-we-do (1165, Keswick Equine Clinic - How'd We Do? Form).
+  "reputation-feedback": `<iframe class="gfiframe" src="https://onboarding.apexveterinarymarketing.com/gfembed/?f=1165" width="100%" height="500" frameborder="0" loading="lazy" title="How'd We Do? feedback form"></iframe>`,
 };

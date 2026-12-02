@@ -41,6 +41,8 @@ export interface Props {
   ogImage?: ImageMetadata | string; // page-specific social image (e.g. a blog post's or service's cover); falls back to public/og-default.png
   ogType?: "website" | "article";
   ogImageAlt?: string; // alt text for the social image (collection pages pass their feature image's alt)
+  /** Pixel size of a string ogImage that is already a social card (e.g. a pre-cropped 1200x630 file). */
+  ogImageSize?: { width: number; height: number };
   /** "page" (default): title becomes "{title} | {practiceName}" (omitted if that exceeds 60 chars, per the
    *  agency's webflow-prelaunch-meta skill — never truncated). "full": use `title` exactly as given
    *  (the homepage composes its own brand-first title, e.g. "{practiceName} | Veterinary Care"). */
@@ -62,7 +64,7 @@ export interface Props {
   breadcrumb?: string | false;
 }
 
-const { title, description, canonical, ogImage, ogImageAlt, ogType, titleTemplate = "page", noindex, schemaGraph, webPage, breadcrumb, bare, noFooter, bodyClass, utility } = Astro.props;
+const { title, description, canonical, ogImage, ogImageAlt, ogImageSize: givenOgSize, ogType, titleTemplate = "page", noindex, schemaGraph, webPage, breadcrumb, bare, noFooter, bodyClass, utility } = Astro.props;
 const chromeless = bare || utility;
 const site = await getSiteInfo();
 
@@ -92,7 +94,7 @@ const ogCrop = ogImage && typeof ogImage !== "string"
   ? await getImage({ src: ogImage, width: 1200, height: 630, fit: "cover", format: "jpg", quality: 80 })
   : undefined;
 const resolvedOgImage = toAbsolute(ogCrop?.src ?? (typeof ogImage === "string" ? ogImage : "/og-default.png"));
-const ogImageSize = ogCrop || !ogImage ? { width: 1200, height: 630 } : undefined;
+const ogImageSize = ogCrop || !ogImage ? { width: 1200, height: 630 } : givenOgSize;
 const resolvedOgImageAlt = ogImageAlt ?? (ogImage ? undefined : site.practiceName);
 
 // Preview build: SITE_URL (astro.config.mjs) points the build at a host other

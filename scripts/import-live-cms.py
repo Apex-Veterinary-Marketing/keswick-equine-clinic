@@ -64,7 +64,7 @@ def fix_urls(text):
 
 
 def localise_tree(el):
-    for t in el.find_all(True):
+    for t in [el, *el.find_all(True)]:  # the element itself too (a card <img> is passed in directly)
         for attr in ("src", "srcset", "style", "href"):
             if t.get(attr):
                 t[attr] = fix_urls(t[attr])
@@ -148,6 +148,19 @@ for did in used_doctors | {d["id"] for d in live_items(load("doctors"))}:
     print("doctor", d["slug"])
 
 # ---------- news ----------
+def og_crop(local_src, slug):
+    """A 1200x630 share (Open Graph) image cropped from the item's thumbnail, like BaseLayout makes
+    for collection covers: public/images/og/news-<slug>.jpg. The live template publishes none."""
+    if not local_src or not local_src.startswith("/images/"):
+        return None
+    from PIL import Image, ImageOps
+    out = f"public/images/og/news-{slug}.jpg"
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with Image.open("public" + local_src) as im:
+        ImageOps.fit(im.convert("RGB"), (1200, 630), Image.LANCZOS, centering=(0.5, 0.4)).save(out, "JPEG", quality=82, optimize=True)
+    return "/" + out[len("public/"):]
+
+
 list_page = page("/blog")
 cards = {a["href"].rstrip("/").split("/")[-1]: a for a in list_page.select('a.blog-post-wrapper[href^="/news/"]')}
 news = []
@@ -170,6 +183,7 @@ for item in live_items(load("news")):
         "cardImage": {k: card_img.get(k) for k in ("src", "srcset", "sizes", "loading") if card_img.get(k)},
         # the post body: Webflow's own rendering of the five content blocks + images (empty ones included)
         "body": localise_tree(soup.select_one(".blog-post-wrapper.max-w")).decode_contents(),
+        "ogImage": og_crop(card_img.get("src"), slug),
     })
     print("news", slug)
 news.sort(key=lambda n: n["date"] or "", reverse=True)

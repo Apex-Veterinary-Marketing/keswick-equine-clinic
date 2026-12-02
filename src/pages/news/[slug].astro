@@ -13,8 +13,10 @@ export function getStaticPaths() {
 
 const { item } = Astro.props;
 const site = await getSiteInfo();
+// Share image: a 1200x630 crop of the newsletter's own thumbnail (made by scripts/import-live-cms.py).
+// The live Webflow template publishes no og:image, so its links preview without a picture.
 ---
 
-<BaseLayout title={item.titleTag} titleTemplate="full" description={item.metaDescription || undefined} breadcrumb={item.name}>
+<BaseLayout title={item.titleTag} titleTemplate="full" description={item.metaDescription || undefined} breadcrumb={item.name} ogImage={item.ogImage ?? undefined} ogImageSize={item.ogImage ? { width: 1200, height: 630 } : undefined} ogImageAlt={item.name} ogType="article">
   <div class="main-wrapper"><section class="blog-post-hero"><div class="container"><h1 class="blog-title">{item.name}</h1><div class="blog-thumbnail" style={item.heroStyle || undefined}></div></div></section><section class="generic-section blog-post-hero"><div class="w-layout-blockcontainer container center w-container"><div class="blog-post-wrapper max-w" set:html={withTrackingPhone(item.body, site)} /></div></section></div>
 </BaseLayout>

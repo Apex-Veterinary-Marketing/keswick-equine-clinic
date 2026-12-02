@@ -39,6 +39,7 @@ const latest = await Promise.all(
   titleTemplate="full"
   description={post.data.metaDescription}
   ogImage={thumb}
+  ogImageAlt={post.data.thumbnailAlt ?? post.data.name}
   ogType="article"
   breadcrumb={post.data.name}
 >
