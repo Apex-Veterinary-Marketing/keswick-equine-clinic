@@ -13,8 +13,8 @@
 //   * header dropdowns (data-hover="false": click) and the mobile menu
 //     (w-nav, collapse "medium", default animation, 400ms ease)
 //   * the virtual-tour lightbox: Webflow's own lightbox DOM (webflow.js w-lightbox, one "Clinic Photos" group)
-//   * Webflow-native forms: until each is wired to a real endpoint a submit shows the
-//     form's own failure message instead of pretending.
+//   * forms: the Webflow forms are Gravity Forms iframes now (scripts/embed-gravity-forms.py);
+//     this loads their resizer script
 // Left out because they have no visible effect on the live site: the navbar scroll IX
 // (a-26 / a-27) and the callbar's a-3 have no target, the blog-card arrow move (a / a-2)
 // targets an element of another site, and the "opening soon" modal (a-23 / a-22) sits inside
@@ -539,9 +539,27 @@
     a.addEventListener("click", (e) => e.preventDefault())
   );
 
-  // ---------- Webflow-native forms (not connected yet) ----------
-  // (webflow.js would mount a Turnstile container once Cloudflare's script answers; on this site it
-  //  never does before the visitor scrolls — the forms stay as published.)
+  // ---------- Gravity Forms iframes (scripts/embed-gravity-forms.py replaced the Webflow forms) ----------
+  // Each form iframe is sized to its form with the gfembed protocol (the agency's gfembed.min.js):
+  // every 500ms the page asks the form for its size ({message: "size"}) and the form answers with its
+  // height. The agency script matches answers by the iframe's position among ALL iframes on the page,
+  // which breaks here: UserWay inserts its own iframe first after load, so the form height landed on
+  // UserWay's iframe and the form stayed cut off at 500px. Answers are matched by sender instead.
+  const gfFrames = [...document.querySelectorAll<HTMLIFrameElement>("iframe.gfiframe")];
+  if (gfFrames.length) {
+    window.addEventListener("message", (e) => {
+      if (!e.data || e.data.message !== "size" || !e.data.height) return;
+      const frame = gfFrames.find((f) => f.contentWindow === e.source);
+      if (!frame) return;
+      frame.height = String(parseInt(e.data.height, 10));
+      frame.setAttribute("scrolling", "no");
+    });
+    gfFrames.forEach((frame, index) => {
+      window.setInterval(() => frame.contentWindow?.postMessage({ message: "size", index }, "*"), 500);
+    });
+  }
+
+  // ---------- any Webflow-native form left (none at the moment) ----------
   document.querySelectorAll<HTMLFormElement>(".w-form form").forEach((form) => {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
